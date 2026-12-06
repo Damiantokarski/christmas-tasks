@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wigilijne Zadania</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root{
+    --bg:#0d1f1a; --bg2:#132b24; --card:#1a362e; --line:#2a4a40;
+    --text:#f4efe3; --muted:#a9b8ae; --gold:#e8b94a; --red:#d9473b; --green:#5fbf7f;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:Inter,system-ui,sans-serif;color:var(--text);
+    background:radial-gradient(1200px 600px at 50% -200px,#1f4a3c 0%,var(--bg) 60%) fixed,var(--bg);
+    -webkit-tap-highlight-color:transparent;
+  }
+  h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:800;letter-spacing:-.01em}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:14px 18px;font-weight:700;color:var(--text);background:var(--card);border:1px solid var(--line);transition:transform .1s,background .15s}
+  button:active{transform:scale(.97)}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  button.primary{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+  button.danger{background:var(--red);border-color:var(--red)}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  input{font:inherit;width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:18px}
+  .hidden{display:none!important}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:13px;font-weight:700}
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1}
+
+  /* ---------- HOST ---------- */
+  .host{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:28px;padding:32px;min-height:100vh;max-width:1400px;margin:0 auto}
+  .panel{background:rgba(26,54,46,.75);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .host h1{font-size:clamp(32px,4vw,52px);line-height:1.05}
+  .host h1 span{color:var(--gold)}
+  .qr{background:#fff;border-radius:14px;padding:12px;margin:20px 0 12px;aspect-ratio:1;display:grid;place-items:center}
+  .qr svg{width:100%;height:auto;display:block}
+  .link{font-size:12px;word-break:break-all;color:var(--muted)}
+  .status{margin-top:14px;font-size:14px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:6px}
+  .dot.on{background:var(--green)} .dot.err{background:var(--red)}
+  .host-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .rules{margin-top:20px;font-size:14px;line-height:1.55;color:var(--muted)}
+  .rules b{color:var(--text)}
+  .board h2{font-size:30px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .rank{list-style:none;display:flex;flex-direction:column;gap:10px}
+  .rank li{display:grid;grid-template-columns:52px 1fr auto auto;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:22px;transition:transform .3s}
+  .rank li .pos{font-family:Fraunces,serif;font-weight:800;font-size:26px;color:var(--muted)}
+  .rank li:nth-child(1) .pos{color:var(--gold)}
+  .rank li .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank li .pts{font-family:Fraunces,serif;font-weight:800;font-size:30px;color:var(--gold);min-width:60px;text-align:right}
+  .rank li .meta{font-size:13px;color:var(--muted)}
+  .rank li.off{opacity:.5}
+  .feed{margin-top:22px;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:16px;max-height:240px;overflow:auto}
+  .feed li{padding:8px 12px;border-left:3px solid var(--gold);background:rgba(0,0,0,.15);border-radius:0 8px 8px 0;animation:in .35s ease}
+  .feed li.bad{border-color:var(--red)} .feed li.good{border-color:var(--green)}
+  @keyframes in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+  .empty{padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+  .reveal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:20px}
+  .reveal .panel h3{font-size:22px;margin-bottom:10px;display:flex;justify-content:space-between}
+  .hist{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.4}
+  .hist li{padding:8px 10px;background:var(--bg2);border-radius:8px;display:flex;gap:10px;align-items:flex-start}
+  .hist li .r{flex:none;font-weight:700;font-size:12px;padding:3px 7px;border-radius:6px;background:var(--line)}
+  .hist li .r.done{background:var(--green);color:#062}
+  .hist li .r.caught{background:var(--red)}
+  @media (max-width:860px){.host{grid-template-columns:1fr;padding:18px}}
+
+  /* ---------- PHONE ---------- */
+  .phone{max-width:480px;margin:0 auto;padding:20px 18px calc(24px + env(safe-area-inset-bottom));min-height:100vh;display:flex;flex-direction:column;gap:16px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .top .who{font-weight:700;font-size:18px}
+  .score{font-family:Fraunces,serif;font-weight:800;font-size:28px;color:var(--gold)}
+  .task{position:relative;border-radius:22px;min-height:300px;padding:26px 22px;background:linear-gradient(160deg,#7a1f1a,#b8342b 60%,#c9473a);border:2px solid rgba(255,255,255,.15);box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;user-select:none;overflow:hidden}
+  .task::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:26px;transform:translateX(-50%);background:var(--gold);opacity:.9;transition:opacity .3s}
+  .task::after{content:"";position:absolute;top:50%;left:0;right:0;height:26px;transform:translateY(-50%);background:var(--gold);opacity:.9;transition:opacity .3s}
+  .task.open{background:linear-gradient(160deg,#fbf6ea,#efe5cc);color:#2a1d0a;cursor:default}
+  .task.open::before,.task.open::after{opacity:0}
+  .task .cover{position:relative;z-index:2;margin:auto;text-align:center;background:rgba(0,0,0,.35);padding:14px 18px;border-radius:12px;font-weight:700}
+  .task .body{position:relative;z-index:2;display:none}
+  .task.open .cover{display:none}
+  .task.open .body{display:flex;flex-direction:column;gap:14px;height:100%}
+  .task .ttext{font-family:Fraunces,serif;font-weight:600;font-size:clamp(22px,6.4vw,28px);line-height:1.25}
+  .task .tmeta{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#7a5a1a}
+  .task .hide{font-size:13px;color:#7a5a1a;text-decoration:underline;align-self:flex-start;background:none;border:0;padding:0}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .actions .big{grid-column:1/-1;font-size:20px;padding:18px}
+  .tabs{display:flex;gap:8px}
+  .tabs button{flex:1;padding:10px;font-size:14px}
+  .tabs button[aria-pressed=true]{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+  .center{text-align:center;margin:auto 0;display:flex;flex-direction:column;gap:14px;align-items:center}
+  .center h1{font-size:40px;line-height:1.05}
+  .center h1 span{color:var(--gold)}
+  .phone .rank li{font-size:17px;grid-template-columns:36px 1fr auto;padding:12px 14px}
+  .phone .rank li .meta{display:none}
+  .phone .rank li .pts{font-size:22px}
+  .phone .rank li.me{border-color:var(--gold)}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:50;animation:fade .2s}
+  .sheet .inner{background:var(--bg2);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:480px;padding:22px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:85vh;overflow:auto;animation:up .25s ease}
+  .sheet h3{font-size:24px}
+  .sheet .list button{width:100%;text-align:left;margin-bottom:8px}
+  @keyframes fade{from{opacity:0}} @keyframes up{from{transform:translateY(40px)}}
+  .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--text);color:#111;padding:12px 18px;border-radius:12px;font-weight:700;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:up .25s ease;max-width:90vw;text-align:center}
+  .conn{font-size:13px;text-align:center}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap" id="app"></div>
+
+<script>
+/* =========================================================
+   USTAWIENIA — możesz śmiało edytować
+   ========================================================= */
+const MAX_ROUNDS = 10;      // ile zadań może wylosować jedna osoba
+const CAUGHT_PENALTY = 2;   // ile traci przyłapany
+const HUNTER_BONUS = 1;     // ile zyskuje ten, kto przyłapał
+const FALSE_ACCUSE = 1;     // ile traci ten, kto oskarżył bez sensu
+const SKIP_COST = 1;        // ile kosztuje pominięcie zadania
+
+// {osoba} zostanie podmienione na losowego innego gracza
+const TASKS = [
+  // ---- łatwe (1 pkt)
+  [1,"Wpleć słowo „karburator” w 3 różne rozmowy."],
+  [1,"Przez 10 minut zwracaj się per „szefie” do tej osoby: {osoba}."],
+  [1,"Powiedz „jak mawiał mój dziadek…” i dokończ zmyślonym przysłowiem. Z pełną powagą."],
+  [1,"Pochwal kompot z suszu tak, jakby to było wino za 900 zł. Użyj słowa „taniny”."],
+  [1,"Zapytaj kogoś całkiem poważnie, czy karp też obchodzi Wigilię."],
+  [1,"Zacznij 3 zdania od „Jako ekspert od pierogów…”."],
+  [1,"Trzy razy nazwij „wujkiem” tę osobę: {osoba}. Bez tłumaczenia się."],
+  [1,"Powiedz komuś szczery komplement na temat jego skarpetek."],
+  [1,"Dwa razy wtrąć do rozmowy: „no ale to jest kwestia światopoglądowa”."],
+  [1,"Zanuć kolędę pod nosem tak długo, aż ktoś zapyta, co nucisz."],
+  [1,"Na każde pytanie przez 5 minut odpowiadaj „to zależy”."],
+  [1,"Opowiedz o swoim „nowym hobby” — hodowli ślimaków. Odpowiedz na 2 pytania."],
+  [1,"Wypowiedz toast… za opłatek. Wzruszający."],
+  [1,"Użyj słowa „ewidentnie” 4 razy w ciągu 10 minut."],
+  [1,"Zapytaj z pełną powagą, czy wierzy w życie po barszczu. Cel: {osoba}."],
+  [1,"Udawaj, że nie wiesz, czym są uszka, i dopytuj o szczegóły."],
+  [1,"Przez całą rundę pij wyłącznie małym palcem odstawionym w bok."],
+  [1,"Zakończ trzy wypowiedzi słowem „…tak to widzę”."],
+  [1,"Przedstaw się komuś ponownie, jakbyście widzieli się pierwszy raz."],
+  [1,"Rób dramatyczną pauzę przed każdym wypowiedzeniem tego imienia: {osoba}."],
+  // ---- średnie (2 pkt)
+  [2,"Przekonaj kogoś, że karp potrafi rozpoznać swojego właściciela."],
+  [2,"Niech ta osoba dwa razy poda ci sól: {osoba}. Nie musisz jej używać."],
+  [2,"Przybij piątkę z trzema osobami bez żadnego powodu."],
+  [2,"Wywołaj 2-minutową dyskusję o tym, jak POPRAWNIE wiesza się bombki."],
+  [2,"Mów z akcentem góralskim przez 5 minut. Nikt nie może zapytać czemu."],
+  [2,"Odbierz udawany telefon i powiedz głośno: „Nie, renifery mają być na 22:00”."],
+  [2,"Zacznij oklaski bez powodu. Ktoś musi dołączyć."],
+  [2,"Postaw na stole dziwny przedmiot (pilot, kapeć, dziurkacz). Musi przetrwać 5 minut."],
+  [2,"Opowiedz zmyśloną historię z dzieciństwa z udziałem renifera. Ktoś musi uwierzyć."],
+  [2,"Zrób z ukrycia zdjęcie tej osobie: {osoba}. Nie może zauważyć."],
+  [2,"Przez 5 minut na każdą wypowiedź odpowiadaj pytaniem."],
+  [2,"Namów kogoś, żeby spróbował potrawy, której nie lubi."],
+  [2,"Spraw, żeby ktoś zapytał cię: „wszystko w porządku?”."],
+  [2,"Przez 5 minut kiwaj głową jak psychoterapeuta, gdy mówi ta osoba: {osoba}."],
+  [2,"Wymyśl nową tradycję wigilijną i przekonaj kogoś, że „u nas w rodzinie zawsze tak było”."],
+  [2,"Sprzedaj komuś pierniczek za symboliczną złotówkę. Transakcja musi dojść do skutku."],
+  [2,"Wstań i przeciągnij się jak po maratonie. Trzy razy w ciągu rundy."],
+  [2,"Spraw, żeby ktoś powiedział słowo „bombastycznie”."],
+  [2,"Przekonaj kogoś, że opłatek ma datę ważności i właśnie mija."],
+  [2,"Mów o sobie w trzeciej osobie przez 5 minut."],
+  // ---- trudne (3 pkt)
+  [3,"Rozpuść plotkę, że ta osoba grała w jasełkach osiołka: {osoba}. Plotka musi do ciebie wrócić."],
+  [3,"Zaśpiewaj fragment kolędy w duecie z tą osobą: {osoba}."],
+  [3,"Zamień się z kimś miejscem przy stole i nie podawaj powodu."],
+  [3,"Wsuń mały przedmiot do kieszeni lub torby tej osoby: {osoba}. Nie może zauważyć."],
+  [3,"Rozkręć dyskusję „pierogi to bardziej ravioli czy dumplingi?”, w której wezmą udział min. 3 osoby."],
+  [3,"Naucz kogoś „tańca karpia”, który właśnie wymyśliłeś(-aś)."],
+  [3,"Doprowadź do tego, żeby przytuliła cię ta osoba: {osoba}."],
+  [3,"Namów kogoś, żeby wzniósł toast, którego treść mu podsuniesz."],
+  [3,"Przekonaj dwie osoby, że w tym roku kolęd nie wolno śpiewać przed 21:00."],
+  [3,"Spraw, żeby cała grupa wzniosła toast za coś, co wymyśliłeś(-aś)."],
+  [3,"Przekonaj tę osobę, że byliście razem na obozie w 2009: {osoba}."],
+  [3,"Doprowadź do tego, że ktoś inny zacznie mówić „karburator”."],
+];
+
+/* ========================================================= */
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid = (n=6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join('');
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const PEER_PREFIX = 'wigilia-zadania-';
+const params = new URLSearchParams(location.search);
+const GAME = params.get('gra');
+
+function toast(msg){
+  const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), 3200);
+  if (navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
+}
+function rankList(players, mePid){
+  const sorted = [...players].sort((a,b)=> b.points-a.points || a.name.localeCompare(b.name));
+  if (!sorted.length) return `<div class="empty">Zeskanujcie kod QR telefonami, żeby dołączyć 📱</div>`;
+  return `<ol class="rank">${sorted.map((p,i)=>`
+    <li class="${p.online===false?'off':''} ${p.pid===mePid?'me':''}">
+      <span class="pos">${i+1}</span>
+      <span class="name">${esc(p.name)}${p.online===false?' <span class="muted" style="font-size:13px">(offline)</span>':''}</span>
+      <span class="meta">${p.finished?'koniec 🏁':`runda ${p.round}/${MAX_ROUNDS}`}</span>
+      <span class="pts">${p.points}</span>
+    </li>`).join('')}</ol>`;
+}
+const RES = {done:['Zrobione','done'], caught:['Przyłapany','caught'], skip:['Pominięte','']};
+function historyHtml(h){
+  if (!h.length) return '<p class="muted">Brak zadań.</p>';
+  return `<ul class="hist">${h.map(x=>`<li><span class="r ${RES[x.result][1]}">${RES[x.result][0]}</span><span>${esc(x.text)}</span></li>`).join('')}</ul>`;
+}
+
+/* =========================================================
+   HOST (laptop / TV)
+   ========================================================= */
+function startHost(){
+  let S = store.get('wz-host');
+  if (!S || !S.gameId) S = newState();
+  function newState(){ return { gameId: rid(6), players:{}, started:false, ended:false, used:[], feed:[] }; }
+  const conns = {}; // pid -> conn
+  let peer, peerStatus = 'connecting', retries = 0;
+
+  const save = () => store.set('wz-host', S);
+  const joinUrl = () => location.origin + location.pathname + '?gra=' + S.gameId;
+  const plist = () => Object.values(S.players);
+
+  function feed(msg, kind=''){ S.feed.unshift({msg,kind,t:Date.now()}); S.feed = S.feed.slice(0,30); }
+
+  function drawTask(p){
+    if (p.round >= MAX_ROUNDS){ p.task = null; p.finished = true; return; }
+    const mine = new Set(p.history.map(h=>h.id));
+    const busy = new Set(plist().filter(o=>o.task).map(o=>o.task.id));
+    let pool = TASKS.map((_,i)=>i).filter(i=>!mine.has(i) && !busy.has(i) && !S.used.includes(i));
+    if (!pool.length) pool = TASKS.map((_,i)=>i).filter(i=>!mine.has(i) && !busy.has(i));
+    if (!pool.length) pool = TASKS.map((_,i)=>i);
+    const id = pool[Math.floor(Math.random()*pool.length)];
+    S.used.push(id);
+    const others = plist().filter(o=>o.pid!==p.pid);
+    const who = others.length ? others[Math.floor(Math.random()*others.length)].name : 'gospodarz';
+    p.task = { id, pts: TASKS[id][0], text: TASKS[id][1].replaceAll('{osoba}', who) };
+    p.round++;
+  }
+  function closeTask(p, result){
+    if (!p.task) return;
+    p.history.push({ id:p.task.id, text:p.task.text, pts:p.task.pts, result });
+    p.task = null; p.pendingAcc = null;
+    drawTask(p);
+  }
+
+  function publicPlayers(){
+    return plist().map(p=>({pid:p.pid,name:p.name,points:p.points,round:p.round,finished:!!p.finished,online:!!conns[p.pid]}));
+  }
+  function sendState(pid){
+    const c = conns[pid]; const p = S.players[pid]; if (!c || !p) return;
+    const msg = { t:'state', started:S.started, ended:S.ended, max:MAX_ROUNDS,
+      players: publicPlayers(),
+      me: { pid:p.pid, name:p.name, points:p.points, round:p.round, finished:!!p.finished,
+            task: S.ended ? null : p.task, pendingAcc: p.pendingAcc ? { from: S.players[p.pendingAcc]?.name || '?' } : null,
+            accusing: plist().filter(o=>o.pendingAcc===p.pid).map(o=>o.name) },
+      reveal: S.ended ? plist().map(o=>({name:o.name, points:o.points, history:o.history})) : null };
+    try{ c.send(msg); }catch(e){}
+  }
+  function sync(){ save(); Object.keys(conns).forEach(sendState); render(); }
+
+  function onMsg(conn, m){
+    if (m.t === 'join'){
+      const name = String(m.name||'').trim().slice(0,20) || 'Gość';
+      let p = S.players[m.pid];
+      if (!p){
+        if (plist().some(o=>o.name.toLowerCase()===name.toLowerCase())){
+          conn.send({t:'error', msg:'Ktoś już ma takie imię. Wybierz inne.'}); return;
+        }
+        p = S.players[m.pid] = { pid:m.pid, name, points:0, round:0, task:null, history:[], finished:false, pendingAcc:null };
+        feed(`🎄 ${name} dołącza do gry`);
+        if (S.started && !S.ended) drawTask(p);
+      }
+      conn.pid = m.pid; conns[m.pid] = conn;
+      sync(); return;
+    }
+    const p = S.players[conn.pid]; if (!p || !S.started || S.ended) return;
+    if (m.t === 'done' && p.task){
+      p.points += p.task.pts;
+      feed(`✅ ${p.name} wykonuje zadanie (+${p.task.pts})`, 'good');
+      closeTask(p, 'done');
+    }
+    else if (m.t === 'skip' && p.task){
+      p.points -= SKIP_COST;
+      feed(`🙈 ${p.name} pomija zadanie (−${SKIP_COST})`);
+      closeTask(p, 'skip');
+    }
+    else if (m.t === 'accuse'){
+      const target = S.players[m.target];
+      if (!target || target.pid===p.pid || !target.task){ conn.send({t:'error',msg:'Ta osoba nie ma teraz zadania.'}); return; }
+      if (target.pendingAcc){ conn.send({t:'error',msg:'Ktoś już oskarża tę osobę, poczekaj chwilę.'}); return; }
+      target.pendingAcc = p.pid;
+      feed(`🕵️ Oskarżenie! ${p.name} → ${target.name}`);
+    }
+    else if (m.t === 'verdict' && p.pendingAcc){
+      const hunter = S.players[p.pendingAcc];
+      if (m.ok){
+        p.points -= CAUGHT_PENALTY;
+        if (hunter) hunter.points += HUNTER_BONUS;
+        feed(`🚨 Przyłapanie! ${hunter?.name||'?'} → ${p.name} (${p.name} −${CAUGHT_PENALTY}, ${hunter?.name||'?'} +${HUNTER_BONUS})`, 'bad');
+        notify(hunter?.pid, `Trafione! +${HUNTER_BONUS} pkt 🎯`);
+        closeTask(p, 'caught');
+      } else {
+        if (hunter) hunter.points -= FALSE_ACCUSE;
+        feed(`❌ Pudło! ${hunter?.name||'?'} → ${p.name} (${hunter?.name||'?'} −${FALSE_ACCUSE})`);
+        notify(hunter?.pid, `Pudło! ${p.name} miał(a) coś innego. −${FALSE_ACCUSE} pkt`);
+        p.pendingAcc = null;
+      }
+    }
+    if (plist().length && plist().every(o=>o.finished) && !S.allDoneMsg){ S.allDoneMsg = true; feed('🏁 Wszyscy skończyli! Czas na wyniki.', 'good'); }
+    sync();
+  }
+  function notify(pid, msg){ const c = conns[pid]; if (c) try{ c.send({t:'toast', msg}); }catch(e){} }
+
+  function connectPeer(){
+    peerStatus = 'connecting'; render();
+    peer = new Peer(PEER_PREFIX + S.gameId);
+    peer.on('open', ()=>{ peerStatus='on'; retries=0; render(); });
+    peer.on('connection', conn=>{
+      conn.on('data', m=>onMsg(conn, m));
+      conn.on('close', ()=>{ if (conn.pid && conns[conn.pid]===conn){ delete conns[conn.pid]; sync(); } });
+    });
+    peer.on('disconnected', ()=>{ peerStatus='connecting'; render(); try{ peer.reconnect(); }catch(e){} });
+    peer.on('error', err=>{
+      if (err.type === 'unavailable-id' && retries < 6){ retries++; peer.destroy(); setTimeout(connectPeer, 3000); return; }
+      if (['network','server-error','socket-error','socket-closed'].includes(err.type)){
+        peerStatus='err'; render(); setTimeout(()=>{ try{ peer.destroy(); }catch(e){} connectPeer(); }, 4000); return;
+      }
+      console.warn(err);
+    });
+  }
+
+  function render(){
+    const players = publicPlayers();
+    const allDone = players.length && players.every(p=>p.finished);
+    let qr = '';
+    try{ const q = qrcode(0,'M'); q.addData(joinUrl()); q.make(); qr = q.createSvgTag({cellSize:8, margin:2, scalable:true}); }catch(e){ qr = '<p style="color:#000">Brak QR</p>'; }
+    const st = {on:['on','Gotowe — można skanować'], connecting:['','Łączenie…'], err:['err','Brak połączenia, ponawiam…']}[peerStatus];
+    $('#app').innerHTML = `
+    <div class="host">
+      <aside class="panel">
+        <h1>Wigilijne<br><span>Zadania</span></h1>
+        <div class="qr">${qr}</div>
+        <p class="link">${esc(joinUrl())}</p>
+        <p class="status"><span class="dot ${st[0]}"></span>${st[1]}</p>
+        <div class="host-actions">
+          ${!S.started ? `<button class="primary" id="start" ${players.length<2?'disabled':''}>Zacznij grę</button>` : ''}
+          ${S.started && !S.ended ? `<button class="${allDone?'primary':''}" id="end">Pokaż wyniki</button>` : ''}
+          <button class="ghost" id="reset">Nowa gra</button>
+        </div>
+        <div class="rules">
+          <p><b>Zasady:</b> każdy dostaje na telefonie sekretne zadanie. Zrobisz po cichu, to klikasz <b>Zrobione</b> i dostajesz punkty (1–3) oraz nowe zadanie.</p>
+          <p style="margin-top:8px">Widzisz, że ktoś kombinuje? <b>Przyłap go</b> w aplikacji i powiedz na głos, co twoim zdaniem robi. Trafisz, to on traci ${CAUGHT_PENALTY} pkt, a ty zyskujesz ${HUNTER_BONUS}. Pudło kosztuje ${FALSE_ACCUSE} pkt.</p>
+          <p style="margin-top:8px">Każdy ma maksymalnie <b>${MAX_ROUNDS} zadań</b>.</p>
+        </div>
+      </aside>
+      <main class="board">
+        ${S.ended ? `
+          <h2>🏆 Wyniki <span class="pill">koniec gry</span></h2>
+          ${rankList(players)}
+          <h2 style="margin-top:32px">Kto co miał?</h2>
+          <div class="reveal">${plist().sort((a,b)=>b.points-a.points).map(p=>`
+            <div class="panel"><h3>${esc(p.name)} <span style="color:var(--gold)">${p.points}</span></h3>${historyHtml(p.history)}</div>`).join('')}
+          </div>`
+        : `
+          <h2>Ranking <span class="pill">${S.started?'gra trwa 🔥':`czekamy na graczy (${players.length})`}</span></h2>
+          ${rankList(players)}
+          <ul class="feed">${S.feed.map(f=>`<li class="${f.kind}">${esc(f.msg)}</li>`).join('')}</ul>`}
+      </main>
+    </div>`;
+    $('#start')?.addEventListener('click', ()=>{ S.started=true; plist().forEach(p=>{ if(!p.task) drawTask(p); }); feed('🔔 Gra wystartowała! Sprawdźcie telefony.','good'); sync(); });
+    $('#end')?.addEventListener('click', ()=>{ if (confirm('Zakończyć grę i pokazać wszystkie zadania?')){ S.ended=true; feed('🏁 Koniec gry'); sync(); }});
+    $('#reset')?.addEventListener('click', ()=>{
+      if (!confirm('Zacząć nową grę? Obecne wyniki i kod QR przepadną.')) return;
+      store.del('wz-host'); try{ peer.destroy(); }catch(e){} location.reload();
+    });
+  }
+
+  render();
+  if (typeof Peer === 'undefined'){ peerStatus='err'; render(); toast('Nie udało się wczytać biblioteki PeerJS. Sprawdź internet.'); return; }
+  connectPeer();
+  startSnow();
+}
+
+/* =========================================================
+   TELEFON (gracz)
+   ========================================================= */
+function startPhone(){
+  const pidKey = 'wz-pid-' + GAME, nameKey = 'wz-name';
+  let pid = store.get(pidKey); if (!pid){ pid = rid(10); store.set(pidKey, pid); }
+  let name = store.get('wz-joined-' + GAME) ? store.get(nameKey) : null;
+  let peer, conn, state = null, connected = false, tab = 'task', opened = false, lastTaskId = null, sheet = null;
+
+  function send(m){ if (conn && conn.open) conn.send(m); else toast('Brak połączenia z gospodarzem…'); }
+
+  function connect(){
+    if (typeof Peer === 'undefined'){ renderJoin('Nie udało się wczytać biblioteki. Sprawdź internet.'); return; }
+    peer = new Peer();
+    peer.on('open', ()=>{
+      conn = peer.connect(PEER_PREFIX + GAME, { reliable:true });
+      conn.on('open', ()=>{ connected = true; send({ t:'join', pid, name }); });
+      conn.on('data', onData);
+      conn.on('close', ()=>{ connected = false; render(); setTimeout(reconnect, 2500); });
+    });
+    peer.on('error', err=>{
+      connected = false;
+      if (err.type === 'peer-unavailable'){ render('Nie widzę gospodarza. Czy laptop z grą jest włączony?'); }
+      else render();
+      setTimeout(reconnect, 3000);
+    });
+  }
+  function reconnect(){ if (connected) return; try{ peer.destroy(); }catch(e){} connect(); }
+
+  function onData(m){
+    if (m.t === 'state'){
+      store.set('wz-joined-' + GAME, true);
+      const tid = m.me.task?.text;
+      if (tid !== lastTaskId){ opened = false; lastTaskId = tid; if (state && tid) toast('Nowe zadanie! 🎁'); }
+      state = m; render();
+    }
+    else if (m.t === 'toast') toast(m.msg);
+    else if (m.t === 'error'){
+      toast(m.msg);
+      if (!state){ store.del('wz-joined-' + GAME); name = null; renderJoin(); }
+    }
+  }
+
+  function renderJoin(err){
+    $('#app').innerHTML = `
+      <div class="phone"><div class="center">
+        <h1>Wigilijne<br><span>Zadania</span></h1>
+        <p class="muted">Wpisz imię, pod którym będą cię widzieć inni.</p>
+        <form id="jf" style="width:100%;display:flex;flex-direction:column;gap:10px">
+          <label for="nm" class="muted" style="text-align:left;font-size:14px">Twoje imię</label>
+          <input id="nm" maxlength="20" autocomplete="given-name" value="${esc(store.get(nameKey)||'')}" required>
+          <button class="primary" style="font-size:18px">Dołącz do gry</button>
+        </form>
+        ${err?`<p style="color:var(--red)">${esc(err)}</p>`:''}
+      </div></div>`;
+    $('#jf').addEventListener('submit', e=>{
+      e.preventDefault();
+      name = $('#nm').value.trim(); if (!name) return;
+      store.set(nameKey, name);
+      $('#app').innerHTML = `<div class="phone"><div class="center"><p class="muted">Łączenie z gospodarzem…</p></div></div>`;
+      if (conn && conn.open) send({t:'join', pid, name}); else connect();
+    });
+  }
+
+  function render(err){
+    if (!name){ renderJoin(err); return; }
+    if (!state){
+      $('#app').innerHTML = `<div class="phone"><div class="center"><p class="muted">${esc(err||'Łączenie z gospodarzem…')}</p></div></div>`; return;
+    }
+    const me = state.me;
+    const rank = [...state.players].sort((a,b)=>b.points-a.points).findIndex(p=>p.pid===me.pid)+1;
+    let main = '';
+
+    if (state.ended){
+      main = `
+        <div class="center" style="margin:0"><h1>🏁 Koniec!</h1><p class="muted">Zająłeś(-aś) <b style="color:var(--gold)">${rank}. miejsce</b></p></div>
+        ${rankList(state.players, me.pid)}
+        <h3 style="margin-top:8px">Twoje zadania</h3>
+        ${historyHtml(state.reveal.find(r=>r.name===me.name)?.history || [])}`;
+    } else if (tab === 'rank'){
+      main = rankList(state.players, me.pid);
+    } else if (!state.started){
+      main = `<div class="center"><h1 style="font-size:32px">Jesteś w grze, ${esc(me.name)}! 🎄</h1><p class="muted">Czekamy, aż gospodarz kliknie „Zacznij grę”.<br>Graczy: ${state.players.length}</p></div>`;
+    } else if (me.finished){
+      main = `<div class="center"><h1 style="font-size:32px">Wszystkie ${state.max} zadań za tobą! 🏁</h1><p class="muted">Dalej możesz przyłapywać innych.</p><button class="primary" id="acc">🕵️ Przyłap kogoś</button></div>`;
+    } else if (me.task){
+      const t = me.task;
+      main = `
+        <div class="task ${opened?'open':''}" id="card" role="button" tabindex="0" aria-label="Pokaż zadanie">
+          <div class="cover">🎁 Dotknij, żeby zobaczyć zadanie<br><span style="font-weight:400;font-size:13px">zasłoń ekran przed innymi!</span></div>
+          <div class="body">
+            <div class="tmeta"><span>Zadanie ${me.round}/${state.max}</span><span>+${t.pts} pkt ${'★'.repeat(t.pts)}</span></div>
+            <p class="ttext">${esc(t.text)}</p>
+            <button class="hide" id="hide">Schowaj</button>
+          </div>
+        </div>
+        ${me.accusing.length?`<p class="conn" style="color:var(--gold)">Czekasz na odpowiedź: ${esc(me.accusing.join(', '))}</p>`:''}
+        <div class="actions">
+          <button class="primary big" id="done">✅ Zrobione!</button>
+          <button id="acc">🕵️ Przyłap kogoś</button>
+          <button class="ghost" id="skip">Pomiń (−${SKIP_COST})</button>
+        </div>`;
+    } else {
+      main = `<div class="center"><p class="muted">Losuję zadanie…</p></div>`;
+    }
+
+    $('#app').innerHTML = `
+      <div class="phone">
+        <div class="top">
+          <div><div class="who">${esc(me.name)}</div><div class="muted" style="font-size:13px">${rank}. miejsce · ${state.players.length} graczy</div></div>
+          <div class="score">${me.points} <span style="font-size:14px">pkt</span></div>
+        </div>
+        ${!state.ended?`<div class="tabs"><button aria-pressed="${tab==='task'}" data-tab="task">Moje zadanie</button><button aria-pressed="${tab==='rank'}" data-tab="rank">Ranking</button></div>`:''}
+        ${main}
+        <p class="conn muted">${connected?'<span class="dot on"></span>połączono':'<span class="dot err"></span>łączę ponownie…'}</p>
+      </div>`;
+
+    document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); });
+    const card = $('#card');
+    if (card){
+      const open = ()=>{ if(!opened){ opened=true; render(); } };
+      card.onclick = e=>{ if (e.target.id!=='hide') open(); };
+      card.onkeydown = e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } };
+    }
+    $('#hide')?.addEventListener('click', e=>{ e.stopPropagation(); opened=false; render(); });
+    $('#done')?.addEventListener('click', ()=>{ if (confirm('Na pewno wykonane i nikt cię nie przyłapał?')) send({t:'done'}); });
+    $('#skip')?.addEventListener('click', ()=>{ if (confirm(`Pominąć to zadanie? Stracisz ${SKIP_COST} pkt.`)) send({t:'skip'}); });
+    $('#acc')?.addEventListener('click', openAccuse);
+
+    if (me.pendingAcc && !state.ended) showVerdict(me.pendingAcc.from);
+    else if (sheet==='verdict') closeSheet();
+  }
+
+  function closeSheet(){ document.querySelector('.sheet')?.remove(); sheet=null; }
+  function openAccuse(){
+    const others = state.players.filter(p=>p.pid!==state.me.pid && !p.finished);
+    closeSheet(); sheet='accuse';
+    const el = document.createElement('div'); el.className='sheet';
+    el.innerHTML = `<div class="inner" role="dialog" aria-modal="true" aria-label="Przyłap kogoś">
+      <h3>Kogo przyłapałeś(-aś)?</h3>
+      <p class="muted" style="font-size:14px">Najpierw powiedz tej osobie na głos, jakie twoim zdaniem ma zadanie. Ona potwierdzi na swoim telefonie, czy trafiłeś(-aś).</p>
+      <div class="list">${others.length?others.map(p=>`<button data-pid="${esc(p.pid)}">${esc(p.name)}</button>`).join(''):'<p class="muted">Nie ma kogo przyłapać.</p>'}</div>
+      <button class="ghost" id="cancel">Anuluj</button></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', e=>{ if (e.target===el) closeSheet(); });
+    $('#cancel', el).onclick = closeSheet;
+    el.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>{ send({t:'accuse', target:b.dataset.pid}); toast('Wysłano! Czekaj na odpowiedź.'); closeSheet(); });
+    el.querySelector('button')?.focus();
+  }
+  function showVerdict(from){
+    if (sheet==='verdict') return;
+    closeSheet(); sheet='verdict';
+    const el = document.createElement('div'); el.className='sheet';
+    el.innerHTML = `<div class="inner" role="alertdialog" aria-modal="true" aria-label="Oskarżenie">
+      <h3>🚨 ${esc(from)} twierdzi, że cię przyłapał(a)!</h3>
+      <p class="muted">Czy ${esc(from)} zgadł(a), jakie masz zadanie? Bądź uczciwy(-a) 😇</p>
+      <button class="danger" id="yes" style="font-size:18px">Tak, wpadłem(-am) (−${CAUGHT_PENALTY} pkt)</button>
+      <button id="no" style="font-size:18px">Nie, pudło!</button></div>`;
+    document.body.appendChild(el);
+    $('#yes', el).onclick = ()=>{ send({t:'verdict', ok:true}); closeSheet(); };
+    $('#no', el).onclick = ()=>{ send({t:'verdict', ok:false}); closeSheet(); };
+    if (navigator.vibrate) try{ navigator.vibrate([100,60,100]); }catch(e){}
+  }
+
+  if (name){ render(); connect(); } else { renderJoin(); }
+  // połącz od razu w tle, żeby dołączenie było szybkie
+  if (!name) connect();
+}
+
+/* ---------- śnieg (tylko na ekranie TV) ---------- */
+function startSnow(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('#snow'), x = c.getContext('2d'); let w, h, flakes;
+  const size = ()=>{ w=c.width=innerWidth; h=c.height=innerHeight; flakes = Array.from({length:Math.min(140, w/10)}, ()=>({x:Math.random()*w, y:Math.random()*h, r:Math.random()*2+.6, s:Math.random()*.6+.25, d:Math.random()*Math.PI*2})); };
+  size(); addEventListener('resize', size);
+  (function loop(){
+    x.clearRect(0,0,w,h); x.fillStyle='rgba(255,255,255,.75)';
+    for (const f of flakes){ f.y+=f.s; f.d+=.01; f.x+=Math.sin(f.d)*.3; if (f.y>h){ f.y=-4; f.x=Math.random()*w; } x.beginPath(); x.arc(f.x,f.y,f.r,0,7); x.fill(); }
+    requestAnimationFrame(loop);
+  })();
+}
+
+if (GAME) startPhone(); else startHost();
+</script>
+</body>
+</html>
